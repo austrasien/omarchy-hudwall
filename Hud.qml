@@ -49,7 +49,9 @@ Item {
   readonly property color accent: theme.acc
   // On a low battery the HUD stays up but stops moving.
   readonly property bool lowPower: sys.bat.status === "Discharging" && sys.bat.pct !== undefined && sys.bat.pct <= 15
-  Sys { id: sys; active: hud.active; beat: hud.beat }
+  // Paused (low battery), the beat stops: readings must then apply at once,
+  // or the HUD never sees the battery recover and stays paused for good.
+  Sys { id: sys; active: hud.active; beat: hud.lowPower ? -1 : hud.beat }
   // The HUD's one clock for whatever keeps moving (the globe's sweep, the
   // season ribbon's shine, the ghosts): eight steps a second, all on the
   // same frames. Any running Qt animation, a pause included, would redraw
