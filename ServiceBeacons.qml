@@ -492,7 +492,8 @@ Item {
             readonly property int n: pts.length
             // The last point's estimated end ("forecast"), drawn apart: an outline, not a bar.
             readonly property real forecast: s && s.forecast ? s.forecast : 0
-            readonly property real peak: Math.max(1, forecast, Math.max.apply(null, pts.map(function(p) { return p[1] || 0 })))
+            // "max": the scale's top when the values have one (a percentage); else the highest bar.
+            readonly property real peak: Math.max(1, forecast, s && s.max ? s.max : 0, Math.max.apply(null, pts.map(function(p) { return p[1] || 0 })))
             readonly property color ink: beacons.pal.series(3)
             function barH(v) { return (v || 0) > 0 ? Math.max(1.5, (serChart.height - 12) * v / peak) : 0 }
             visible: n > 0
@@ -509,7 +510,9 @@ Item {
             }
             HText {
               anchors.right: parent.right
-              text: series.s && series.s.total !== undefined ? Number(series.s.total).toLocaleString(Qt.locale("fr_FR"), "f", 0) + " IN ALL" : ""
+              // "note" replaces the total when a sum means nothing (a fill level, say).
+              text: !series.s ? "" : series.s.note ? String(series.s.note).toUpperCase()
+                  : series.s.total !== undefined ? Number(series.s.total).toLocaleString(Qt.locale("fr_FR"), "f", 0) + " IN ALL" : ""
               color: series.ink; font.pixelSize: 8; font.bold: true
             }
             Item {
