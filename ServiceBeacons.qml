@@ -490,7 +490,9 @@ Item {
             readonly property var s: card.live && card.live.series ? card.live.series : null
             readonly property var pts: s && s.points ? s.points : []
             readonly property int n: pts.length
-            readonly property real peak: Math.max(1, Math.max.apply(null, pts.map(function(p) { return p[1] || 0 })))
+            // The last point's estimated end ("forecast"), drawn apart: an outline, not a bar.
+            readonly property real forecast: s && s.forecast ? s.forecast : 0
+            readonly property real peak: Math.max(1, forecast, Math.max.apply(null, pts.map(function(p) { return p[1] || 0 })))
             readonly property color ink: beacons.pal.series(3)
             function barH(v) { return (v || 0) > 0 ? Math.max(1.5, (serChart.height - 12) * v / peak) : 0 }
             visible: n > 0
@@ -524,6 +526,37 @@ Item {
                   readonly property bool last: index === series.n - 1
                   x: index * serChart.step
                   width: serChart.step; height: serChart.height
+                  // The estimate: a dotted outline up to where the month should end.
+                  Item {
+                    visible: last && series.forecast > (p[1] || 0)
+                    x: 1; width: parent.width - 2
+                    height: series.barH(series.forecast)
+                    y: parent.height - height
+                    Repeater {
+                      model: Math.floor(parent.height / 3)
+                      delegate: Rectangle {
+                        required property int index
+                        y: index * 3; width: 1; height: 1.5
+                        color: series.ink; opacity: 0.8
+                      }
+                    }
+                    Repeater {
+                      model: Math.floor(parent.height / 3)
+                      delegate: Rectangle {
+                        required property int index
+                        x: parent.width - 1; y: index * 3; width: 1; height: 1.5
+                        color: series.ink; opacity: 0.8
+                      }
+                    }
+                    Repeater {
+                      model: Math.floor(parent.width / 3)
+                      delegate: Rectangle {
+                        required property int index
+                        x: index * 3; width: 1.5; height: 1
+                        color: series.ink; opacity: 0.8
+                      }
+                    }
+                  }
                   Rectangle {
                     x: 1; width: parent.width - 2
                     height: series.barH(p[1])
@@ -533,10 +566,12 @@ Item {
                   }
                   HText {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height - series.barH(p[1]) - implicitHeight - 1
-                    visible: (p[1] || 0) >= series.peak * 0.3
-                    text: p[1] >= 1000 ? (p[1] / 1000).toFixed(1) + "K" : String(p[1])
-                    color: beacons.bright; font.pixelSize: 6
+                    readonly property bool est: last && series.forecast > (p[1] || 0)
+                    readonly property real v: est ? series.forecast : (p[1] || 0)
+                    y: parent.height - series.barH(v) - implicitHeight - 1
+                    visible: est || v >= series.peak * 0.3
+                    text: (est ? "~" : "") + (v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(Math.round(v)))
+                    color: est ? series.ink : beacons.bright; font.pixelSize: 6; font.italic: est
                   }
                 }
               }
