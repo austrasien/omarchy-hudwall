@@ -218,6 +218,8 @@ Item {
       if (s.cert !== null && s.cert !== undefined) out.push(["CERT", s.cert + " DAYS"])
       out.push(["CHK", beacons.ago(s.checked)])
       out.push(["SRC", s.via === "watcher" ? "THE WATCHER ITSELF (IT ANSWERS)" : "WATCHER, ROUND THE CLOCK"])
+      // Rows the service reports about itself (a target marked "detail" on the watcher).
+      ;(s.detail || []).forEach(function(r) { out.push([String(r[0]).toUpperCase(), String(r[1]).toUpperCase()]) })
       if (s.err) out.push(["ERR", String(s.err).toUpperCase()])
       if (s.open) out.push(["OPEN", "CLICK THE BEACON"])
       return out

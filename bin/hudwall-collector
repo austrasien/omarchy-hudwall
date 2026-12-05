@@ -639,7 +639,8 @@ class Uptime:
     elsewhere sees them: the HUD does not check anything itself (one copy of
     the checks, on the watcher), it reads `uptimeSource`, a URL answering
     { "targets": [{ "name", "state", "since", "ms", "code", "cert", "err",
-    "checked", "hist": [[time, ms or null, "u"|"s"|"d"], ...] }] }, every 15 s
+    "checked", "detail"?: [[label, value], ...], "hist": [[time, ms or null, "u"|"s"|"d"], ...] }] },
+    every 15 s
     from a thread of its own.
 
     The config's list gives the order, and what each beacon shows and opens
@@ -720,6 +721,7 @@ class Uptime:
                             "open": t.get("open", t.get("url", "")),
                             "via": "watcher" if t.get("watcher") else "remote",
                             **{k: s.get(k) for k in ("state", "since", "ms", "code", "cert", "err", "checked")},
+                            "detail": s.get("detail") or [],
                             "hist": s.get("hist") or []})
             return self.version, out
 
