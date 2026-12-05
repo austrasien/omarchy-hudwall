@@ -88,8 +88,18 @@ watcher does not keep shows as pending; `"watcher": true` is the watcher
 itself, up while it answers. While the watcher cannot be read, or answers
 with no check in the last 2 min, every beacon is a grey ring (`NO WATCHER`): nothing is known, which is not an outage.
 
+A target may also carry `"detail": [[label, value], ...]`, rows its card shows
+after the usual ones (a `LAT` or `TLS` row replaces the card's own latency or
+certificate row). A row's optional third item, `"good"`, `"warn"` or `"bad"`,
+colours its value (the theme's green, amber, red). An optional
+`"series": { "label", "points": [[x, n], ...], "total", "partial", "forecast" }`
+draws one bar per point under the ping history (the last one paler when
+`partial`; `forecast`, an estimate of where the last point will end, as a
+dotted outline with a `~` value). The watcher's answer may carry
+`"self": { "detail": [...] }`: the rows of the `"watcher": true` beacon.
+
 The beacons sit on the arc over the globe, just outside the months, from
-west-south-west to east-south-east. A service that answers is a plain dot
+eight o'clock to four o'clock. A service that answers is a plain dot
 dark, the colour of the rings' idle arcs (only what goes wrong stands out); amber: slow, or a
 certificate expiring within 14 days; red, with the two rings of a ping: down.
 A hollow grey ring: the watcher cannot tell (`NO LINK`, `NO TAILNET`) or cannot
