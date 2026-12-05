@@ -64,11 +64,13 @@ Item {
   // slow Prometheus calls) follows `active`.
 
   readonly property int shownWorkspace: targetMonitor && targetMonitor.activeWorkspace ? targetMonitor.activeWorkspace.id : -1
-  // A special workspace (scratchpad) shown on top covers the desk too.
+  // A special workspace (scratchpad) shown on top covers the desk too. Read
+  // by name: Hyprland 0.57 sends { address, type, name } all empty when none
+  // is shown, with no id, where 0.56 sent { id: 0, name: "" }.
   readonly property bool specialShown: {
     var m = root.targetMonitor
     var ipc = m && m.lastIpcObject ? m.lastIpcObject : {}
-    return !!(ipc.specialWorkspace && ipc.specialWorkspace.id !== 0)
+    return !!(ipc.specialWorkspace && ipc.specialWorkspace.name)
   }
   readonly property bool deskEmpty: {
     var ws = root.shownWorkspace
