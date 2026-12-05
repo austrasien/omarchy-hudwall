@@ -263,7 +263,7 @@ Item {
     property bool cursorOn: true
     Timer {
       interval: 450; repeat: true
-      running: card.visible && Math.floor(card.typed) >= card.plan.total && card.t > 0
+      running: card.visible && beacons.animate && Math.floor(card.typed) >= card.plan.total && card.t > 0
       onRunningChanged: card.cursorOn = true
       onTriggered: card.cursorOn = !card.cursorOn
     }

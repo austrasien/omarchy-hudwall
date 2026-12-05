@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Bluetooth
@@ -17,7 +18,8 @@ HPanel {
   pad: 10
 
   property date now: new Date()
-  Timer { interval: 1000; repeat: true; running: bar.visible; onTriggered: bar.now = new Date() }
+  // Only while the HUD shows: behind windows it ticks for no one.
+  Timer { interval: 1000; repeat: true; running: bar.visible && bar.sys.active; triggeredOnStart: true; onTriggered: bar.now = new Date() }
 
   property var weather: null
   FileView {
@@ -50,7 +52,13 @@ HPanel {
       }
     }
   }
-  Timer { interval: 15000; repeat: true; running: bar.visible; triggeredOnStart: true; onTriggered: kb.running = true }
+  // Read once, then again on Hyprland's activelayout events, no polling.
+  // The event names any keyboard; the read keeps to the main one.
+  Component.onCompleted: kb.running = true
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) { if (event.name === "activelayout" && !kb.running) kb.running = true }
+  }
 
   function g(cp) { return String.fromCodePoint(cp) }
   // The current weather, from its WMO code (and day or night).
