@@ -213,9 +213,12 @@ Item {
       var s = live
       if (!s) return []
       var out = [["TGT", s.target || ""], ["STATE", (beacons.stateWord[s.state] || s.state) + " SINCE " + beacons.clock(s.since)]]
-      if (s.ms !== null && s.ms !== undefined) out.push(["LAT", s.ms + " MS"])
+      // The watcher's own LAT (percentiles) and TLS rows replace the last answer's.
+      var has = {}
+      ;(s.detail || []).forEach(function(r) { has[String(r[0]).toUpperCase()] = true })
+      if (s.ms !== null && s.ms !== undefined && !has.LAT) out.push(["LAT", s.ms + " MS"])
       if (s.code) out.push(["HTTP", String(s.code)])
-      if (s.cert !== null && s.cert !== undefined) out.push(["CERT", s.cert + " DAYS"])
+      if (s.cert !== null && s.cert !== undefined && !has.TLS) out.push(["CERT", s.cert + " DAYS"])
       out.push(["CHK", beacons.ago(s.checked)])
       out.push(["SRC", s.via === "watcher" ? "THE WATCHER ITSELF (IT ANSWERS)" : "WATCHER, ROUND THE CLOCK"])
       // Rows the service reports about itself (a target marked "detail" on the watcher).

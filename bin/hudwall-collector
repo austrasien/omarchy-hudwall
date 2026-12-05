@@ -663,6 +663,7 @@ class Uptime:
         self.checked = None
         self.version = 0
         self.why = ""
+        self.own = []            # the watcher's rows about its own machine ("self")
         self.wake = threading.Event()
         threading.Thread(target=self.run, daemon=True).start()
 
@@ -682,6 +683,8 @@ class Uptime:
             with urllib.request.urlopen(self.source, timeout=5) as r:
                 d = json.load(r)
             remote = {x["name"]: x for x in d.get("targets", []) if isinstance(x, dict) and x.get("name")}
+            own = d.get("self") if isinstance(d.get("self"), dict) else {}
+            self.own = own.get("detail") if isinstance(own.get("detail"), list) else []
             # Answering is not enough: its last check must be recent, or it
             # answers but checks nothing (a stuck watcher), and nothing is known.
             newest = max([x.get("checked") or 0 for x in remote.values()] or [0])
@@ -714,7 +717,7 @@ class Uptime:
                 if self.remote is None:
                     s = {"state": "nowatch", "err": (self.why or "the watcher cannot be read") if self.source else "no uptimeSource in the config"}
                 elif t.get("watcher"):
-                    s = {"state": "up", "ms": self.ms, "checked": self.checked}
+                    s = {"state": "up", "ms": self.ms, "checked": self.checked, "detail": self.own}
                 else:
                     s = self.remote.get(t["name"]) or {"state": "wait", "err": "not kept by the watcher"}
                 out.append({"name": t["name"], "target": t.get("url") or t.get("tcp") or "", "note": t.get("note", ""),
