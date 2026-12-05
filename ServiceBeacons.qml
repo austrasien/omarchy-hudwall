@@ -34,12 +34,16 @@ Item {
   readonly property color dim: Qt.tint(pal.bg, Qt.alpha(hud, 0.45))
   readonly property color hudBlack: Qt.darker(pal.bg, 1.6)
 
-  // From west-south-west to east-south-east over the top, evenly.
+  // From eight o'clock to four o'clock over the top, evenly.
   function angleOf(i) {
     var n = list.length
     if (n <= 1) return -Math.PI / 2
-    var a0 = 195, a1 = 345
+    var a0 = 150, a1 = 390
     return (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180
+  }
+  // A row's level (good/warn/bad, set by whoever reports it) colours its value.
+  function levelColor(level) {
+    return level === "bad" ? pal.red : level === "warn" ? pal.yellow : level === "good" ? pal.green : bright
   }
   function tint(t) {
     switch (t.state) {
@@ -222,7 +226,7 @@ Item {
       out.push(["CHK", beacons.ago(s.checked)])
       out.push(["SRC", s.via === "watcher" ? "THE WATCHER ITSELF (IT ANSWERS)" : "WATCHER, ROUND THE CLOCK"])
       // Rows the service reports about itself (a target marked "detail" on the watcher).
-      ;(s.detail || []).forEach(function(r) { out.push([String(r[0]).toUpperCase(), String(r[1]).toUpperCase()]) })
+      ;(s.detail || []).forEach(function(r) { out.push([String(r[0]).toUpperCase(), String(r[1]).toUpperCase(), r[2] || ""]) })
       if (s.err) out.push(["ERR", String(s.err).toUpperCase()])
       if (s.open) out.push(["OPEN", "CLICK THE BEACON"])
       return out
@@ -408,6 +412,7 @@ Item {
               Typed {
                 width: body.width - 40
                 order: index + 2
+                shownColor: beacons.levelColor(modelData[2])
                 font.pixelSize: 8
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 2
@@ -474,6 +479,81 @@ Item {
               y: histFoot.y
               text: "SINCE " + beacons.clock(history.st.first)
               color: beacons.dim; font.pixelSize: 8
+            }
+          }
+
+          ScaleLine { visible: series.visible }
+          // ---- a series the service reports (a stats command's "series"):
+          // one bar per point, the last one lighter while it is still counting.
+          Item {
+            id: series
+            readonly property var s: card.live && card.live.series ? card.live.series : null
+            readonly property var pts: s && s.points ? s.points : []
+            readonly property int n: pts.length
+            readonly property real peak: Math.max(1, Math.max.apply(null, pts.map(function(p) { return p[1] || 0 })))
+            readonly property color ink: beacons.pal.series(3)
+            function barH(v) { return (v || 0) > 0 ? Math.max(1.5, (serChart.height - 12) * v / peak) : 0 }
+            visible: n > 0
+            width: parent.width
+            height: visible ? serHead.implicitHeight + 4 + 40 + 4 + serFoot.implicitHeight : 0
+            function month(p) {
+              var m = String(p[0]).split("-")[1]
+              return m ? "JFMAMJJASOND".charAt(parseInt(m, 10) - 1) : String(p[0]).slice(-2)
+            }
+            HText {
+              id: serHead
+              text: series.s ? String(series.s.label || "").toUpperCase() + " · " + series.n + " MO" : ""
+              color: beacons.dim; font.pixelSize: 8; font.bold: true
+            }
+            HText {
+              anchors.right: parent.right
+              text: series.s && series.s.total !== undefined ? Number(series.s.total).toLocaleString(Qt.locale("fr_FR"), "f", 0) + " IN ALL" : ""
+              color: series.ink; font.pixelSize: 8; font.bold: true
+            }
+            Item {
+              id: serChart
+              y: serHead.implicitHeight + 4
+              width: parent.width; height: 40
+              readonly property real step: width / Math.max(1, series.n)
+              Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: beacons.dim; opacity: 0.6 }
+              Repeater {
+                model: series.n
+                delegate: Item {
+                  required property int index
+                  readonly property var p: series.pts[index] || ["", 0]
+                  readonly property bool last: index === series.n - 1
+                  x: index * serChart.step
+                  width: serChart.step; height: serChart.height
+                  Rectangle {
+                    x: 1; width: parent.width - 2
+                    height: series.barH(p[1])
+                    y: parent.height - height
+                    color: series.ink
+                    opacity: last && series.s.partial ? 0.45 : 0.85
+                  }
+                  HText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height - series.barH(p[1]) - implicitHeight - 1
+                    visible: (p[1] || 0) >= series.peak * 0.3
+                    text: p[1] >= 1000 ? (p[1] / 1000).toFixed(1) + "K" : String(p[1])
+                    color: beacons.bright; font.pixelSize: 6
+                  }
+                }
+              }
+            }
+            Row {
+              id: serFoot
+              y: serChart.y + serChart.height + 3
+              Repeater {
+                model: series.n
+                delegate: HText {
+                  required property int index
+                  width: serChart.step
+                  horizontalAlignment: Text.AlignHCenter
+                  text: series.month(series.pts[index] || [""])
+                  color: index === series.n - 1 ? beacons.bright : beacons.dim; font.pixelSize: 7
+                }
+              }
             }
           }
         }

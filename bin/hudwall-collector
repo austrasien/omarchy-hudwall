@@ -725,6 +725,7 @@ class Uptime:
                             "via": "watcher" if t.get("watcher") else "remote",
                             **{k: s.get(k) for k in ("state", "since", "ms", "code", "cert", "err", "checked")},
                             "detail": s.get("detail") or [],
+                            "series": s.get("series") if isinstance(s.get("series"), dict) else None,
                             "hist": s.get("hist") or []})
             return self.version, out
 

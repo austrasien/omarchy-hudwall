@@ -19,6 +19,8 @@ QtObject {
   property color blue: "#8fb8de"
   property color mag: "#ff8fa3"
   property color red: "#ff5f4a"
+  // Fine (a reported value in good shape).
+  property color green: "#7ee787"
   // Caution (the annunciators' amber).
   property color yellow: "#ffcc4d"
 
@@ -104,6 +106,7 @@ QtObject {
     if ((c = pick("magenta"))) mag = c
     if ((c = pick("red"))) red = c
     if ((c = pick("yellow", "bright_yellow"))) yellow = c
+    if ((c = pick("green", "bright_green"))) green = c
     buildSeries(v)
   }
 }
