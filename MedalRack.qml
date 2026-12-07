@@ -16,12 +16,10 @@ Item {
   property var seasonMedals: []
   // The HUD's 8 Hz clock (Hud.qml); -1 = no clock, so no shine.
   property int beat: -1
-  // A medal won less than 4 h ago shines. The clock is read once a minute
-  // (by the beat), not on every beat.
+  // A fresh medal shines: the daemon says which, until it has been on show
+  // for 4 h of desk time (asleep, locked or away does not count).
   readonly property bool shining: beat >= 0
-  readonly property real freshMs: 4 * 3600 * 1000
-  readonly property real nowMs: { void Math.floor(beat / 480); void sig; return Date.now() }
-  function isFresh(m) { return !!m.wonAt && nowMs - m.wonAt < freshMs }
+  function isFresh(m) { return !!m.fresh }
   // The shine, on the beat (a Qt animation would redraw the HUD at 60 fps):
   // a halo breathing over 2 s and a glint crossing the ribbon every 3 s.
   readonly property real pulse: beat >= 0 ? 0.5 - 0.5 * Math.cos(beat / 16 * 2 * Math.PI) : 0
@@ -37,7 +35,7 @@ Item {
   readonly property var all: {
     var parsed = JSON.parse(sig)
     var s = (parsed[1] || []).map(function(m) {
-      return { name: m.name || ("Season " + m.number), desc: m.desc || "", period: "season", color: m.color, dot: m.dot, edges: m.edge || "none", dots: m.bars || 1, count: 1, star: true, wonAt: m.wonAt }
+      return { name: m.name || ("Season " + m.number), desc: m.desc || "", period: "season", color: m.color, dot: m.dot, edges: m.edge || "none", dots: m.bars || 1, count: 1, star: true, fresh: m.fresh }
     })
     return s.concat(parsed[0] || [])
   }
