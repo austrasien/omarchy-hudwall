@@ -174,6 +174,7 @@ Item {
         width: parent.width
         pal: center.pal
         onShareRequested: shareHost.share()
+        beat: center.animate ? center.beat : -1
         medals: center.p ? center.p.medals : []
         seasonMedals: center.p ? center.p.seasonMedals : []
       }

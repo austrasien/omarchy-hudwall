@@ -14,6 +14,18 @@ Item {
   required property var pal
   property var medals: []
   property var seasonMedals: []
+  // The HUD's 8 Hz clock (Hud.qml); -1 = no clock, so no shine.
+  property int beat: -1
+  // A medal won less than 4 h ago shines. The clock is read once a minute
+  // (by the beat), not on every beat.
+  readonly property bool shining: beat >= 0
+  readonly property real freshMs: 4 * 3600 * 1000
+  readonly property real nowMs: { void Math.floor(beat / 480); void sig; return Date.now() }
+  function isFresh(m) { return !!m.wonAt && nowMs - m.wonAt < freshMs }
+  // The shine, on the beat (a Qt animation would redraw the HUD at 60 fps):
+  // a halo breathing over 2 s and a glint crossing the ribbon every 3 s.
+  readonly property real pulse: beat >= 0 ? 0.5 - 0.5 * Math.cos(beat / 16 * 2 * Math.PI) : 0
+  readonly property real glint: beat >= 0 && beat % 24 < 9 ? (beat % 24) / 8 : -1
   // As many ribbons to a row as the width given holds.
   readonly property int perRow: Math.max(1, Math.floor((width + 3) / 57))
   implicitHeight: col.implicitHeight
@@ -25,7 +37,7 @@ Item {
   readonly property var all: {
     var parsed = JSON.parse(sig)
     var s = (parsed[1] || []).map(function(m) {
-      return { name: m.name || ("Season " + m.number), desc: m.desc || "", period: "season", color: m.color, dot: m.dot, edges: m.edge || "none", dots: m.bars || 1, count: 1, star: true }
+      return { name: m.name || ("Season " + m.number), desc: m.desc || "", period: "season", color: m.color, dot: m.dot, edges: m.edge || "none", dots: m.bars || 1, count: 1, star: true, wonAt: m.wonAt }
     })
     return s.concat(parsed[0] || [])
   }
@@ -41,6 +53,7 @@ Item {
   function legendFor(m) {
     if (m.period === "season") return m.name + " · " + (m.desc || "") + " · kept for good"
     return m.name + ((m.count || 1) > 1 ? " ×" + m.count : "") + (m.desc ? " · " + m.desc : "")
+      + (isFresh(m) ? " · just won" : "")
       + (m.current ? " · won " + (m.period === "day" ? "today" : m.period === "week" ? "this week" : "this month") : "")
   }
   // The ribbon under the pointer, and where it sits in the rack. The ribbon
@@ -68,6 +81,26 @@ Item {
           id: rib
           required property var modelData
           width: 54; height: 16
+          readonly property bool fresh: rack.shining && rack.isFresh(modelData)
+          // Halo of a fresh medal, behind the ribbon.
+          Rectangle {
+            visible: rib.fresh
+            anchors.fill: parent; anchors.margins: -3
+            radius: 4
+            color: "transparent"
+            border.width: 2
+            border.color: Qt.lighter(rib.modelData.dot, 1.3)
+            opacity: 0.25 + 0.65 * rack.pulse
+          }
+          Rectangle {
+            visible: rib.fresh
+            anchors.fill: parent; anchors.margins: -6
+            radius: 6
+            color: "transparent"
+            border.width: 2
+            border.color: rib.modelData.dot
+            opacity: 0.35 * rack.pulse
+          }
           Rectangle {
             anchors.fill: parent
             radius: 2
@@ -104,6 +137,20 @@ Item {
                 GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.35) }
                 GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
                 GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.25) }
+              }
+            }
+            // Glint of a fresh medal, a slanted band swept across.
+            Rectangle {
+              visible: rib.fresh && rack.glint >= 0
+              width: 14; height: parent.height * 2
+              y: -parent.height / 2
+              x: -width + (parent.width + 2 * width) * Math.max(0, rack.glint)
+              rotation: 25
+              gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.85) }
+                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
               }
             }
           }
