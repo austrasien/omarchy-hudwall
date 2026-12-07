@@ -30,8 +30,8 @@ HiCanvas {
     ctx.closePath()
     ctx.fill()
   }
-  // Angle of a time of day (0 h at the top, clockwise).
-  function hourAngle(h) { return h / 24 * 2 * Math.PI - Math.PI / 2 }
+  // Angle of a time of day (midnight at the bottom, noon at the top, clockwise).
+  function hourAngle(h) { return h / 24 * 2 * Math.PI + Math.PI / 2 }
 
   function draw(ctx) {
     var P = pal
