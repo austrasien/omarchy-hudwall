@@ -55,7 +55,16 @@ Item {
       if (screens[i].name === cfg.monitor) return screens[i]
     return screens.length ? screens[0] : null
   }
-  readonly property var targetMonitor: targetScreen ? Hyprland.monitorFor(targetScreen) : null
+  // Looked up by name in the live list: after a screen is unplugged,
+  // monitorFor() could hand back a stale object whose activeWorkspace
+  // stayed null, and the HUD never woke again.
+  readonly property var targetMonitor: {
+    if (!targetScreen) return null
+    var mons = Hyprland.monitors.values
+    for (var i = 0; i < mons.length; i++)
+      if (mons[i].name === targetScreen.name) return mons[i]
+    return Hyprland.monitorFor(targetScreen)
+  }
 
   // ------------------------------------------------------------ activity
   //
@@ -63,7 +72,13 @@ Item {
   // mapped window. Everything that costs (animations, the collector, the
   // slow Prometheus calls) follows `active`.
 
-  readonly property int shownWorkspace: targetMonitor && targetMonitor.activeWorkspace ? targetMonitor.activeWorkspace.id : -1
+  readonly property int shownWorkspace: {
+    var m = targetMonitor
+    if (!m) return -1
+    var ipc = m.lastIpcObject || {}
+    if (ipc.activeWorkspace && typeof ipc.activeWorkspace.id === "number") return ipc.activeWorkspace.id
+    return m.activeWorkspace ? m.activeWorkspace.id : -1
+  }
   // A special workspace (scratchpad) shown on top covers the desk too. Read
   // by name: Hyprland 0.57 sends { address, type, name } all empty when none
   // is shown, with no id, where 0.56 sent { id: 0, name: "" }.
@@ -128,9 +143,14 @@ Item {
     target: Hyprland
     function onRawEvent(event) {
       var n = event.name
-      if (n === "openwindow" || n === "closewindow" || n === "movewindowv2" || n === "workspacev2" || n === "focusedmonv2" || n === "activespecial")
+      if (n === "openwindow" || n === "closewindow" || n === "movewindowv2" || n === "workspacev2" || n === "focusedmonv2" || n === "activespecial"
+          || n === "monitoraddedv2" || n === "monitorremovedv2")
         refresh.restart()
     }
+  }
+  Connections {
+    target: Quickshell
+    function onScreensChanged() { refresh.restart() }
   }
   Timer { id: refresh; interval: 120; onTriggered: { Hyprland.refreshToplevels(); Hyprland.refreshMonitors() } }
 
