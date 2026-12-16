@@ -12,7 +12,12 @@ Item {
   // so they redraw on the frames the HUD draws anyway. -1: at once.
   property int beat: -1
   property var pending: []
-  onBeatChanged: {
+  // Applied after the change, not inside it: a reading that flips low power
+  // re-evaluates `beat` (Hud.qml), and from within its own change handler
+  // that re-evaluation is dropped, leaving beat stuck on its last value with
+  // every later reading pending, the battery included, for good.
+  onBeatChanged: if (pending.length) Qt.callLater(flush)
+  function flush() {
     if (!pending.length) return
     var lines = pending
     pending = []
