@@ -237,6 +237,36 @@ Item {
     return out
   }
 
+  // Where a place's label goes: beside its point, on the first side where it
+  // stays on the globe's face and clear of the labels already there (the side
+  // it had last is tried first, so it does not hop while the globe turns).
+  // null: no room, or the place is already named.
+  readonly property real labelChar: 5.45   // the HUD's monospace at 9 px
+  property var labelSides: ({})
+  function labelSpot(a, end, placed) {
+    for (var c = 0; c < placed.length; c++) if (placed[c].place === a.place) return null
+    var chars = appIcon(a.proc) || !a.proc ? a.place.length : a.label.length
+    var w = chars * labelChar + (appIcon(a.proc) ? 15 : 0), h = 12
+    var spots = [[6, -14], [-6 - w, -14], [6, 3], [-6 - w, 3]]
+    var last = labelSides[a.label]
+    var order = last === undefined ? [0, 1, 2, 3] : [last, 0, 1, 2, 3]
+    for (var i = 0; i < order.length; i++) {
+      var x = end[0] + spots[order[i]][0], y = end[1] + spots[order[i]][1]
+      var dx = Math.max(Math.abs(x - cx), Math.abs(x + w - cx))
+      var dy = Math.max(Math.abs(y - cy), Math.abs(y + h - cy))
+      var free = dx * dx + dy * dy < radius * radius
+      for (var k = 0; free && k < placed.length; k++) {
+        var o = placed[k]
+        if (x < o.x + o.w + 4 && o.x < x + w + 4 && y < o.y + o.h && o.y < y + h) free = false
+      }
+      if (free) {
+        labelSides[a.label] = order[i]
+        return { x: x, y: y, w: w, h: h, place: a.place }
+      }
+    }
+    return null
+  }
+
   // Screen positions of the arcs for the current rotation: per peer, the
   // visible stretches of its arc, the packet, the end point.
   property var frame: []
@@ -257,11 +287,10 @@ Item {
       if (cur.length > 1) segs.push(cur)
       var pk = screen[Math.floor(((phase + n * 0.13) % 1) * (screen.length - 1))]
       var end = project(a.dest[0], a.dest[1])
-      var labelOn = end[2] && n < 8
-      for (var c = 0; labelOn && c < placed.length; c++)
-        if (Math.abs(placed[c][0] - end[0]) < 90 && Math.abs(placed[c][1] - end[1]) < 12) labelOn = false
-      if (labelOn) placed.push(end)
-      out.push({ segs: segs, packet: pk[0], packetOn: a.live && pk[1], end: Qt.point(end[0], end[1]), endOn: end[2], labelOn: labelOn })
+      var spot = end[2] && n < 8 ? labelSpot(a, end, placed) : null
+      if (spot) placed.push(spot)
+      out.push({ segs: segs, packet: pk[0], packetOn: a.live && pk[1], end: Qt.point(end[0], end[1]), endOn: end[2],
+                 labelOn: !!spot, label: spot ? Qt.point(spot.x, spot.y) : Qt.point(0, 0) })
     }
     var h = project(home[0], home[1])
     homePt = Qt.point(h[0], h[1]); homeOn = h[2]
@@ -299,11 +328,10 @@ Item {
         width: 6; height: 6; radius: 3; color: arc.tint
       }
       // The label: the app's icon when it has one, then the place; the
-      // process name in words otherwise. Labels that would overlap an
-      // earlier one are left out.
+      // process name in words otherwise. Placed by labelSpot().
       Row {
         visible: !!(arc.f && arc.f.labelOn)
-        x: arc.f ? arc.f.end.x + 6 : 0; y: arc.f ? arc.f.end.y - 14 : 0
+        x: arc.f ? arc.f.label.x : 0; y: arc.f ? arc.f.label.y : 0
         spacing: 3
         readonly property string icon: arc.p ? globe.appIcon(arc.p.proc) : ""
         IconImage {
@@ -316,6 +344,7 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           text: !arc.p ? "" : parent.icon.length > 0 || !arc.p.proc ? arc.p.place : arc.p.proc + " · " + arc.p.place
           color: arc.tint; font.pixelSize: 9
+          style: Text.Outline; styleColor: globe.pal.bg
         }
       }
     }
